@@ -1,6 +1,6 @@
 # Pair 28: ColPali (Faysse et al., ICLR 2025)
 
-**Team:** Eman Sarfraz & Mouhamed Nourou Dine Cisse | **Model:** `vidore/colqwen2-v1.0` (Byaldi MaxSim) vs. `BM25Okapi` (Docling) & `Mean Pool` (`v1.0` same-checkpoint control + `v0.1`-query FAISS run)
+**Team:** Eman Sarfraz & Mouhamed Nourou Dine Cisse | **Model:** `vidore/colqwen2-v1.0` (Byaldi MaxSim) vs. `BM25Okapi` & `Mean Pool` (`vidore/colqwen2-v1.0` same-checkpoint + original `v0.1`-query FAISS run)
 
 ## How to Run
 
@@ -33,7 +33,17 @@ python testbed/compare_stats.py                  # offline 95% CIs & paired t-te
 
 *\*Statistically significant at `alpha = 0.05` (`testbed.compare(a, b, seed=0)`). Single-gold overall `nDCG@5`: Multivector `v1.0` `0.6861`, BM25 `0.4649`, Mean Pool `v0.1`-query `0.3656`, Mean Pool `v1.0` same-checkpoint `0.5290`. `BM25 - Mean Pool (v0.1)` overall: `+0.1244`, `p = 0.0767` (NS).*
 
-**Mean Pool Checkpoint Disclosure (Transparency Note):** In `testbed/evaluate_testbed.ipynb`, the FAISS Mean Pool index averages the saved `vidore/colqwen2-v1.0` document patch vectors (`embeddings_0.pt`), while Cell 5 encodes queries with `vidore/colqwen2-v0.1`. That `v1.0`-doc / `v0.1`-query mismatch lowers the FAISS score (`0.3656` single-gold / `0.4096` audited). To isolate the pure late-interaction effect without any checkpoint mismatch, we also report our controlled **same-checkpoint `vidore/colqwen2-v1.0` Mean Pool** run (both docs and queries from `v1.0`, single-gold): **`0.5290`** overall (`Text 0.6478`, `Table 0.3973`, `Figure 0.5357`), where MaxSim still outperforms Mean Pool significantly (**`+0.1330`**, Wilcoxon **`p = 0.0381`**; `22` wins / `16` ties / `12` losses). We keep `evaluate_testbed.ipynb` pinned to the exact run that generated the blind-audited pool (`+31` pages) so every CSV and slide remains reproducible.
+**Post-Audit Clean-Baseline Verification (Discussant Follow-Up):**
+Following our discussants' code review, we fixed three baseline issues in the codebase (`pdf_preprocessing.py` now exports Docling `TableItem` cells via `export_to_markdown`; `evaluate_testbed.ipynb` now uses regex `\w+` tokenization for BM25 and `vidore/colqwen2-v1.0` for Mean Pool queries; and 8 stale `mv_minus_bm25_audited` helper rows in `results/queries_evaluated.csv` were recomputed). Below are the exact **clean-baseline** numbers (`testbed.compare(a, b, seed=0)`):
+
+| Slice (N) | MaxSim `v1.0` (Single / Audited) | Clean BM25 (`PyMuPDF` full text + `\w+`, Single / Audited) | Same-Ckpt Pool `v1.0` (Single-Gold) | MaxSim vs. Clean BM25 (Single / Audited) | MaxSim vs. Pool `v1.0` (Single-Gold) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Overall (50)** | **0.6861** / **0.7526** | 0.5833 / 0.6680 | 0.5290 | +0.1028 (`p=0.068`) / +0.0846 (`p=0.084`) | **+0.1571 (`p=0.0178`*)** |
+| **Text (18)** | **0.7310** / **0.8112** | 0.6685 / 0.7889 | 0.6478 | +0.0625 (`p=0.406`) / +0.0223 (`p=0.702`) | +0.0832 (`p=0.453`) |
+| **Table (17)** | **0.5815** / **0.6769** | 0.5502 / 0.5889 | 0.3973 | +0.0313 (`p=0.728`) / +0.0880 (`p=0.314`) | +0.1842 (`p=0.080`) |
+| **Figure (15)** | **0.7508** / **0.7681** | 0.5186 / 0.6128 | 0.5357 | **+0.2322 (`p=0.086`)** / **+0.1553 (`p=0.180`)** | +0.2151 (`p=0.125`) |
+
+*Notes: Adding full table cells via PyMuPDF (`lower().split()`) lifts audited BM25 from `0.5340` to `0.5762` (`+0.0422`, `MV - BM25 = +0.1765`, `p = 0.0006`); stripping punctuation (`\w+`) lifts it another `+0.0918` to `0.6680` (evaluated on the existing `+31` audited pool). Once BM25 is cleaned, the plain-text gap shrinks to `+0.022` while **Figures emerge as ColQwen2's largest win (`+0.232` single-gold / `+0.155` audited, 7x Text)**. Against our earlier `0.6620` MaxSim run (`Final_Analysis.ipynb`), `Pool v1.0 (0.5290)` gives `+0.1330` (`testbed.compare p = 0.0441`, Wilcoxon `p = 0.0381`); against our submitted `0.6861` run it gives **`+0.1571` (`testbed.compare p = 0.0178`)**.*
 
 ## 3. Efficiency (310 Pages)
 
