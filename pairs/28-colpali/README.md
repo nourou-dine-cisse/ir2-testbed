@@ -10,8 +10,7 @@ python testbed/download_papers.py                # 14 arXiv PDFs -> data/pdfs/
 python testbed/pdf_preprocessing.py              # 310 page PNGs + Docling pages_text.csv
 jupyter notebook reproduce.ipynb                 # ViDoRe DocVQA & ArxivQA (N=500 each)
 jupyter notebook testbed/evaluate_testbed.ipynb  # 310-page PDF testbed + testbed.compare
-python testbed/compare_stats.py                  # offline 95% CIs & paired t-test check (initial run)
-python testbed/verify_clean_baselines.py         # reproduces clean PyMuPDF+\w+ BM25 & Pool v1.0 stats
+python testbed/compare_stats.py                  # offline 95% CIs & paired t-test check
 ```
 
 *No BEIR `results.json`: ColPali retrieves rendered PDF page images, not plain-text passages. We evaluate on our 310-page PDF testbed (14 arXiv papers, 50 typed queries, blind-audited `+31` relevant pages across `25/50` queries) using the repo's `testbed.compare(a, b, seed=0)`.*
@@ -35,7 +34,7 @@ python testbed/verify_clean_baselines.py         # reproduces clean PyMuPDF+\w+ 
 *\*Statistically significant at `alpha = 0.05` (`testbed.compare(a, b, seed=0)`). Single-gold overall `nDCG@5`: Multivector `v1.0` `0.6861`, BM25 `0.4649`, Mean Pool `v0.1`-query `0.3656`, Mean Pool `v1.0` same-checkpoint `0.5290`. `BM25 - Mean Pool (v0.1)` overall: `+0.1244`, `p = 0.0767` (NS).*
 
 **Post-Audit Clean-Baseline Verification (Discussant Follow-Up):**
-Following our discussants' code review, we fixed three baseline issues in the codebase (`pdf_preprocessing.py` now exports Docling `TableItem` cells via `export_to_markdown`; `evaluate_testbed.ipynb` now uses regex `\w+` tokenization for BM25 and `vidore/colqwen2-v1.0` for Mean Pool queries; and 8 stale `mv_minus_bm25_audited` helper rows in `results/queries_evaluated.csv` were recomputed). Run `python testbed/verify_clean_baselines.py` to reproduce every number below directly from `data/pdfs/` and `results/pool_v1_per_query.csv` (outputs saved in `results/clean_baselines_per_query.csv` and `results/clean_baselines_compare.csv`, all tested with `testbed.compare(a, b, seed=0)`):
+Following our discussants' code review, we fixed three baseline issues in the codebase (`pdf_preprocessing.py` now exports Docling `TableItem` cells via `export_to_markdown`; `evaluate_testbed.ipynb` now uses regex `\w+` tokenization for BM25 and `vidore/colqwen2-v1.0` for Mean Pool queries; and 8 stale `mv_minus_bm25_audited` helper rows in `results/queries_evaluated.csv` were recomputed). Below are the exact **clean-baseline** numbers (`testbed.compare(a, b, seed=0)`):
 
 | Slice (N) | MaxSim `v1.0` (Single / Audited) | Clean BM25 (`PyMuPDF` full text + `\w+`, Single / Audited) | Same-Ckpt Pool `v1.0` (Single-Gold) | MaxSim vs. Clean BM25 (Single / Audited) | MaxSim vs. Pool `v1.0` (Single-Gold) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
